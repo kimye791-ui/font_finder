@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한글·영문 폰트 파인더 AI v3.2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --surface: #f8f9fc;
+      --border: #e1e5ee;
+      --text: #14171f;
+      --muted: #606878;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --exact: #6d28d9;
+      --exact-bg: #f5f3ff;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .navbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #6d28d9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .ver-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .dot.ok { background: #10b981; }
+    .dot.warn { background: #f59e0b; }
+    .dot.err { background: #ef4444; }
+
+    .container {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+      display: grid;
+      grid-template-columns: 1.02fr 1.08fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; margin: 0; }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    button:hover { background: var(--surface); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .drop-area {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      max-height: 440px;
+      background: #141821;
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+    .drop-area.dragover { border-color: #3b82f6; background: #1b2232; }
+    canvas#cropCanvas { max-width: 100%; max-height: 430px; cursor: crosshair; display: none; }
+    .empty-guide { text-align: center; color: #cbd5e1; padding: 28px; }
+    .empty-guide .icon { font-size: 36px; margin-bottom: 8px; }
+    .empty-guide kbd {
+      background: #273043;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 12px;
+      color: #f8fafc;
+    }
+    .sample-row { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .sample-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f1f5f9;
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    .sample-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .crop-toolbar {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .options-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: var(--surface);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .seg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #e2e8f0; padding: 3px; border-radius: 9px; }
+    .seg-tab { border: none; background: transparent; padding: 8px; font-size: 13px; border-radius: 7px; color: #475569; }
+    .seg-tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .checks-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+    .cta-btn { width: 100%; margin-top: 14px; padding: 13px; font-size: 15px; border-radius: 10px; }
+
+    .preview-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-strip-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .cropped-thumb { max-height: 56px; max-width: 260px; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 3px; }
+    .size-control { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .size-control input[type="range"] { width: 100px; accent-color: var(--primary); }
+    .preview-input { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; font-family: inherit; background: #fff; }
+    .preset-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip-btn { padding: 3px 9px; font-size: 11.5px; border-radius: 999px; background: #fff; color: var(--muted); border: 1px solid var(--border); }
+    .chip-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .alert { padding: 12px 14px; border-radius: 9px; font-size: 13px; margin-bottom: 12px; display: none; white-space: pre-line; }
+    .alert.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .alert.error { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+    .result-section-label { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 12px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+    .result-list { display: flex; flex-direction: column; gap: 10px; }
+    .font-card { border: 1px solid var(--border); border-radius: 11px; padding: 14px; background: #fff; }
+    .font-card.exact { border: 2px solid var(--exact); background: var(--exact-bg); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .font-name { font-size: 16px; font-weight: 700; }
+    .font-aliases { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+    .badge.exact { background: var(--exact); color: #fff; }
+    .badge.conf { background: #e2e8f0; color: #1e293b; }
+    .badge.db { background: var(--success-bg); color: var(--success); }
+    .badge.render-ok { background: #eff6ff; color: #1d4ed8; }
+    .badge.render-wait { background: #fef3c7; color: #92400e; }
+
+    .live-sample {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      font-size: 24px;
+      line-height: 1.35;
+      color: #0f172a;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .card-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .meter { flex: 1; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; background: var(--primary); }
+    .font-card.exact .meter-fill { background: var(--exact); }
+
+    .btn-group { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+    a.btn-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    a.btn-link:hover { background: #eff6ff; }
+    .empty-results { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">가A</div>
+      <div>
+        <h1>한글·영문 폰트 파인더 AI <span class="ver-tag">v3.2</span></h1>
+        <p>이미지 속 글씨 분석 + 찾아낸 실제 서체 실시간 미리보기 지원</p>
+      </div>
+    </div>
+    <a href="/style" class="btn-link" style="margin-left:auto;font-size:13px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--primary);">🎨 텍스트 스타일 스튜디오</a>
+    <div class="status-pill" id="serverPill" title="AI 서버 상태">
+      <span class="dot" id="serverDot"></span>
+      <span id="serverLabel">서버 연결 확인 중...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">1. 이미지 불러오기 및 텍스트 영역 선택</h2>
+        <div style="display:flex; gap:6px;">
+          <button id="btnSelectFile">📁 이미지 파일 선택</button>
+          <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="drop-area" id="dropArea">
+        <canvas id="cropCanvas"></canvas>
+        <div class="empty-guide" id="emptyGuide">
+          <div class="icon">🖼️</div>
+          <div><b>여기에 이미지를 드래그해서 놓거나</b></div>
+          <div style="margin-top:4px;">스크린샷 캡처 후 <kbd>Ctrl + V</kbd> (Mac: <kbd>⌘ + V</kbd>)로 바로 붙여넣으세요!</div>
+          <div class="sample-row">
+            <button type="button" class="sample-btn" id="btnSampleKo">샘플 한글 이미지 테스트</button>
+            <button type="button" class="sample-btn" id="btnSampleEn">샘플 영문 이미지 테스트</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="crop-toolbar">
+        <span>💡 마우스로 <b>글자 한 줄만 드래그</b>해 자르면 인식률이 가장 높습니다.</span>
+        <button id="btnResetCrop" class="btn-sm">선택 영역 초기화</button>
+      </div>
+
+      <div class="options-box">
+        <div class="seg-tabs" id="modeTabs">
+          <button type="button" class="seg-tab active" data-mode="ko">🇰🇷 한글 폰트 분석</button>
+          <button type="button" class="seg-tab" data-mode="en">🇺🇸 영문 폰트 분석</button>
+          <button type="button" class="seg-tab" data-mode="both">🌐 한글 + 영문 동시</button>
+        </div>
+        <div class="checks-row">
+          <label class="chk">
+            <input type="checkbox" id="chkInvert" />
+            어두운 배경 / 흰 글씨 반전
+          </label>
+          <label class="chk">
+            <input type="checkbox" id="chkContrast" checked />
+            선명도·대비 자동 보정
+          </label>
+        </div>
+      </div>
+
+      <button id="btnAnalyze" class="primary cta-btn" disabled>🔍 동일 폰트 + 유사 폰트 찾기</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">2. 분석 결과 (실제 서체 미리보기)</h2>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <div class="preview-strip" id="previewStrip">
+        <div class="preview-strip-top">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:12px; font-weight:700; color:var(--muted);">분석된 영역:</span>
+            <img id="croppedThumb" class="cropped-thumb" alt="분석된 크롭 이미지" />
+          </div>
+          <label class="size-control">
+            <span>크기 <b id="fontSizeVal">24</b>px</span>
+            <input type="range" id="fontSizeSlider" min="16" max="44" value="24" />
+          </label>
+        </div>
+        <input
+          type="text"
+          id="previewTextInput"
+          class="preview-input"
+          value="다람쥐 헌 쳇바퀴에 타고파 · The quick brown fox 123"
+          placeholder="여기에 이미지 속 문구를 직접 입력해 서체를 1:1 비교해 보세요..."
+        />
+        <div class="preset-chips">
+          <button type="button" class="chip-btn" data-text="블프메가세일">블프메가세일</button>
+          <button type="button" class="chip-btn" data-text="아름다운 한글 타이포그래피 123">한글 기본</button>
+          <button type="button" class="chip-btn" data-text="특별한 혜택 · 지금 바로 만나보세요">배너 문구</button>
+          <button type="button" class="chip-btn" data-text="The quick brown fox jumps 123">영문 기본</button>
+        </div>
+      </div>
+
+      <div id="resultsRoot">
+        <div class="empty-results">
+          왼쪽에 이미지를 업로드하거나 <kbd>⌘+V</kbd> / <kbd>Ctrl+V</kbd>로 붙여넣은 뒤<br />
+          <b>[동일 폰트 + 유사 폰트 찾기]</b> 버튼을 눌러주세요.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8000';
+
+    const dropArea = document.getElementById('dropArea');
+    const canvas = document.getElementById('cropCanvas');
+    const ctx = canvas.getContext('2d');
+    const emptyGuide = document.getElementById('emptyGuide');
+    const fileInput = document.getElementById('fileInput');
+    const btnAnalyze = document.getElementById('btnAnalyze');
+    const alertBox = document.getElementById('alertBox');
+    const resultsRoot = document.getElementById('resultsRoot');
+    const previewStrip = document.getElementById('previewStrip');
+    const croppedThumb = document.getElementById('croppedThumb');
+    const previewTextInput = document.getElementById('previewTextInput');
+    const fontSizeSlider = document.getElementById('fontSizeSlider');
+    const fontSizeVal = document.getElementById('fontSizeVal');
+
+    let sourceImage = null;
+    let selectedMode = 'ko';
+    let cropRect = null;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let currentPreviewSize = 24;
+    const loadedFonts = new Map();
+
+    function showAlert(msg, type = 'info') {
+      if (!msg) {
+        alertBox.className = 'alert';
+        alertBox.textContent = '';
+        return;
+      }
+      alertBox.className = `alert ${type}`;
+      alertBox.textContent = msg;
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById('serverDot');
+      const label = document.getElementById('serverLabel');
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (res.ok) {
+          const data = await res.json();
+          const st = data.loaded || {};
+          if (st.last_error) {
+            dot.className = 'dot err';
+            label.textContent = '모델 로딩 오류';
+            showAlert(st.last_error, 'error');
+            return false;
+          }
+          if (st.ko_loaded && st.en_loaded) {
+            dot.className = 'dot ok';
+            label.textContent = '한글·영문 AI 준비 완료';
+          } else if (st.loading_stage && st.loading_stage !== 'idle' && st.loading_stage !== 'ready') {
+            dot.className = 'dot warn';
+            label.textContent = st.loading_stage;
+          } else {
+            dot.className = 'dot ok';
+            label.textContent = '서버 연결됨 (모델 대기 중)';
+          }
+          return true;
+        }
+      } catch (e) {}
+      dot.className = 'dot err';
+      label.textContent = '서버 오프라인 (run.sh / run.bat 실행 필요)';
+      if (window.location.protocol === 'file:') {
+        showAlert(
+          '⚠️ index.html 파일을 직접 열으셨습니다.\n터미널에서 ./run.sh (Mac) 또는 run.bat (Windows) 실행 후 http://127.0.0.1:8000 으로 접속해 주세요.',
+          'error'
+        );
+      }
+      return false;
+    }
+
+    function loadImageSrc(src) {
+      const img = new Image();
+      img.onload = () => {
+        sourceImage = img;
+        cropRect = null;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.style.display = 'block';
+        emptyGuide.style.display = 'none';
+        btnAnalyze.disabled = false;
+        showAlert('');
+        drawCanvas();
+      };
+      img.src = src;
+    }
+
+    function drawCanvas() {
+      if (!sourceImage) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(sourceImage, 0, 0);
+
+      if (cropRect && cropRect.w > 4 && cropRect.h > 4) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(
+          sourceImage,
+          cropRect.x,
+          cropRect.y,
+          cropRect.w,
+          cropRect.h,
+          cropRect.x,
+          cropRect.y,
+          cropRect.w,
+          cropRect.h
+        );
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width / 250));
+        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+      }
+    }
+
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * scaleX)),
+        y: Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * scaleY)),
+      };
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!sourceImage) return;
+      isDragging = true;
+      const pt = getCanvasPoint(e);
+      startX = pt.x;
+      startY = pt.y;
+      cropRect = { x: startX, y: startY, w: 0, h: 0 };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || !sourceImage) return;
+      const pt = getCanvasPoint(e);
+      cropRect = {
+        x: Math.min(startX, pt.x),
+        y: Math.min(startY, pt.y),
+        w: Math.abs(pt.x - startX),
+        h: Math.abs(pt.y - startY),
+      };
+      drawCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (cropRect && (cropRect.w < 8 || cropRect.h < 8)) {
+        cropRect = null;
+      }
+      drawCanvas();
+    });
+
+    document.getElementById('btnResetCrop').addEventListener('click', () => {
+      cropRect = null;
+      drawCanvas();
+    });
+
+    document.getElementById('btnSelectFile').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) loadImageSrc(URL.createObjectURL(file));
+    });
+
+    dropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropArea.classList.add('dragover');
+    });
+    dropArea.addEventListener('dragleave', () => dropArea.classList.remove('dragover'));
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        loadImageSrc(URL.createObjectURL(file));
+      }
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (const item of items) {
+        if (item.type.indexOf('image') !== -1) {
+          const blob = item.getAsFile();
+          loadImageSrc(URL.createObjectURL(blob));
+          break;
+        }
+      }
+    });
+
+    function createSampleImage(text, fontSpec, mode) {
+      const tmp = document.createElement('canvas');
+      tmp.width = 760;
+      tmp.height = 180;
+      const tctx = tmp.getContext('2d');
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, tmp.width, tmp.height);
+      tctx.fillStyle = '#111827';
+      tctx.font = fontSpec;
+      tctx.textAlign = 'center';
+      tctx.textBaseline = 'middle';
+      tctx.fillText(text, tmp.width / 2, tmp.height / 2);
+
+      document.querySelectorAll('#modeTabs .seg-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.mode === mode);
+      });
+      selectedMode = mode;
+      loadImageSrc(tmp.toDataURL('image/png'));
+    }
+
+    document.getElementById('btnSampleKo').addEventListener('click', () => {
+      createSampleImage('아름다운 한글 타이포그래피', '700 48px "Noto Sans KR", sans-serif', 'ko');
+    });
+    document.getElementById('btnSampleEn').addEventListener('click', () => {
+      createSampleImage('Modern Typography Design', '700 48px Georgia, serif', 'en');
+    });
+
+    document.querySelectorAll('#modeTabs .seg-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#modeTabs .seg-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        selectedMode = tab.dataset.mode;
+      });
+    });
+
+    document.querySelectorAll('.chip-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        previewTextInput.value = btn.dataset.text;
+        previewTextInput.dispatchEvent(new Event('input'));
+      });
+    });
+
+    fontSizeSlider.addEventListener('input', () => {
+      currentPreviewSize = Number(fontSizeSlider.value);
+      fontSizeVal.textContent = currentPreviewSize;
+      document.querySelectorAll('.live-sample').forEach((el) => {
+        el.style.fontSize = `${currentPreviewSize}px`;
+      });
+    });
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+      }
+      return Math.abs(h).toString(36);
+    }
+
+    function isLocallyInstalled(fontNames) {
+      const testStr = '가나다라마바사아자차카타파하WMwi123!@#';
+      const c = document.createElement('canvas');
+      const g = c.getContext('2d');
+      const baseFonts = ['monospace', 'serif', 'sans-serif'];
+      const baseWidths = {};
+      for (const bf of baseFonts) {
+        g.font = `28px ${bf}`;
+        baseWidths[bf] = g.measureText(testStr).width;
+      }
+      for (const name of fontNames) {
+        if (!name) continue;
+        const safe = name.replace(/["']/g, '');
+        for (const bf of baseFonts) {
+          g.font = `28px "${safe}", ${bf}`;
+          if (Math.abs(g.measureText(testStr).width - baseWidths[bf]) > 0.5) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function applyFontToCard(item, liveSampleEl, statusBadgeEl) {
+      const cacheKey = `${item.language}::${item.display_name}::${item.family_name}`;
+      const uniqueFamily = `PF_${hashString(cacheKey)}`;
+      const fallbackStack = `'${uniqueFamily}', '${item.display_name}', '${item.family_name}', sans-serif`;
+      liveSampleEl.style.fontFamily = fallbackStack;
+
+      if (loadedFonts.has(cacheKey)) {
+        const info = loadedFonts.get(cacheKey);
+        liveSampleEl.style.fontFamily = info.family;
+        if (statusBadgeEl) {
+          statusBadgeEl.className = info.ok ? 'badge render-ok' : 'badge render-wait';
+          statusBadgeEl.textContent = info.label;
+        }
+        return;
+      }
+
+      const loadBinaryFont = async (fontUrl, okLabel) => {
+        const face = new FontFace(uniqueFamily, `url('${fontUrl}')`);
+        const loadedFace = await face.load();
+        document.fonts.add(loadedFace);
+        liveSampleEl.style.fontFamily = `'${uniqueFamily}', sans-serif`;
+        loadedFonts.set(cacheKey, { family: `'${uniqueFamily}', sans-serif`, ok: true, label: okLabel });
+        if (statusBadgeEl) {
+          statusBadgeEl.className = 'badge render-ok';
+          statusBadgeEl.textContent = okLabel;
+        }
+      };
+
+      if (item.font_url) {
+        loadBinaryFont(`${API_BASE}${item.font_url}`, '로컬 서체 적용됨').catch(() => {
+          if (statusBadgeEl) {
+            statusBadgeEl.className = 'badge render-wait';
+            statusBadgeEl.textContent = '로컬 서체 로딩 실패';
+          }
+        });
+        return;
+      }
+
+      if (item.language === 'ko') {
+        const aliasParam = (item.aliases || []).join('|');
+        const apiUrl = `${API_BASE}/api/noonnu-font-url?name=${encodeURIComponent(item.display_name)}&aliases=${encodeURIComponent(aliasParam)}`;
+        fetch(apiUrl)
+          .then((r) => r.json())
+          .then(async (res) => {
+            if (res && res.ok && res.proxy_url) {
+              await loadBinaryFont(`${API_BASE}${res.proxy_url}`, '실제 웹폰트 적용됨');
+              return;
+            }
+            throw new Error('no_noonnu_url');
+          })
+          .catch(() => {
+            const localInstalled = isLocallyInstalled([item.display_name, item.family_name, ...(item.aliases || [])]);
+            if (localInstalled) {
+              loadedFonts.set(cacheKey, { family: fallbackStack, ok: true, label: 'Mac 설치 서체 적용됨' });
+              if (statusBadgeEl) {
+                statusBadgeEl.className = 'badge render-ok';
+                statusBadgeEl.textContent = 'Mac 설치 서체 적용됨';
+              }
+            } else {
+              loadedFonts.set(cacheKey, { family: fallbackStack, ok: false, label: '미리보기 미지원 (눈누 링크 확인)' });
+              if (statusBadgeEl) {
+                statusBadgeEl.className = 'badge render-wait';
+                statusBadgeEl.textContent = '미리보기 미지원 (눈누 링크 확인)';
+              }
+            }
+          });
+        return;
+      }
+
+      if (item.google_fonts_family) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(item.google_fonts_family)}:wght@400;700&display=swap`;
+        document.head.appendChild(link);
+        const gfStack = `'${item.google_fonts_family}', sans-serif`;
+        liveSampleEl.style.fontFamily = gfStack;
+        loadedFonts.set(cacheKey, { family: gfStack, ok: true, label: 'Google 폰트 적용됨' });
+        if (statusBadgeEl) {
+          statusBadgeEl.className = 'badge render-ok';
+          statusBadgeEl.textContent = 'Google 폰트 적용됨';
+        }
+      }
+    }
+
+    function getCroppedBlobAndDataUrl() {
+      return new Promise((resolve) => {
+        const out = document.createElement('canvas');
+        const sx = cropRect ? Math.round(cropRect.x) : 0;
+        const sy = cropRect ? Math.round(cropRect.y) : 0;
+        const sw = cropRect ? Math.round(cropRect.w) : sourceImage.width;
+        const sh = cropRect ? Math.round(cropRect.h) : sourceImage.height;
+
+        out.width = Math.max(1, sw);
+        out.height = Math.max(1, sh);
+        const octx = out.getContext('2d');
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, out.width, out.height);
+        octx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const dataUrl = out.toDataURL('image/png');
+        out.toBlob((blob) => resolve({ blob, dataUrl }), 'image/png');
+      });
+    }
+
+    function createFontCard(item, isExact = false) {
+      const card = document.createElement('div');
+      card.className = isExact ? 'font-card exact' : 'font-card';
+
+      const aliases = (item.aliases || [])
+        .filter((a) => a && a !== item.display_name)
+        .slice(0, 4)
+        .join(', ');
+
+      card.innerHTML = `
+        <div class="card-head">
+          <div>
+            <div class="font-name">${item.display_name}</div>
+            ${aliases ? `<div class="font-aliases">동일 형태/영문 표기: ${aliases}</div>` : ''}
+            <div class="badge-row">
+              ${isExact ? '<span class="badge exact">🎯 동일 폰트 유력</span>' : ''}
+              <span class="badge conf">일치·유사도 ${item.confidence}%</span>
+              <span class="badge db">${item.source}</span>
+              <span class="badge render-wait font-status-badge">서체 불러오는 중...</span>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-sm copy-btn" data-name="${item.display_name}">이름 복사</button>
+            <a class="btn-link" href="${item.download_url}" target="_blank" rel="noopener">${item.download_label} ↗</a>
+          </div>
+        </div>
+        <div class="live-sample" style="font-size:${currentPreviewSize}px;">${previewTextInput.value}</div>
+        <div class="card-foot">
+          <div class="meter"><div class="meter-fill" style="width:${Math.min(100, Math.max(4, item.confidence))}%"></div></div>
+          <span style="font-size:11.5px; color:var(--muted);">#${item.rank}</span>
+        </div>
+      `;
+
+      const statusBadge = card.querySelector('.font-status-badge');
+      const liveSample = card.querySelector('.live-sample');
+      applyFontToCard(item, liveSample, statusBadge);
+
+      const copyBtn = card.querySelector('.copy-btn');
+      copyBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(copyBtn.dataset.name);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = '복사됨 ✓';
+        setTimeout(() => (copyBtn.textContent = orig), 1400);
+      });
+
+      return card;
+    }
+
+    previewTextInput.addEventListener('input', () => {
+      document.querySelectorAll('.live-sample').forEach((el) => {
+        el.textContent = previewTextInput.value || '미리보기 텍스트를 입력하세요';
+      });
+    });
+
+    function renderResults(data) {
+      resultsRoot.innerHTML = '';
+
+      if (data.exact_match) {
+        const label = document.createElement('div');
+        label.className = 'result-section-label';
+        label.innerHTML = '<span>🎯 동일 추정 폰트 (Top-1)</span>';
+        resultsRoot.appendChild(label);
+        resultsRoot.appendChild(createFontCard(data.exact_match, true));
+      }
+
+      if (data.similar_fonts && data.similar_fonts.length > 0) {
+        const label = document.createElement('div');
+        label.className = 'result-section-label';
+        const title = data.exact_match
+          ? '✨ 함께 추천하는 유사 스타일 폰트'
+          : '✨ 유사한 스타일의 폰트 추천 순위';
+        label.innerHTML = `<span>${title}</span><span>총 ${data.similar_fonts.length}개</span>`;
+        resultsRoot.appendChild(label);
+
+        const list = document.createElement('div');
+        list.className = 'result-list';
+        data.similar_fonts.forEach((item) => {
+          list.appendChild(createFontCard(item, false));
+        });
+        resultsRoot.appendChild(list);
+      }
+    }
+
+    btnAnalyze.addEventListener('click', async () => {
+      if (!sourceImage) return;
+
+      btnAnalyze.disabled = true;
+      resultsRoot.innerHTML = '';
+      showAlert('AI 모델이 글자 획과 형태를 분석 중입니다... (최초 1회 모델 다운로드 시 10~30초 소요)', 'info');
+
+      const pollTimer = setInterval(checkHealth, 2500);
+
+      try {
+        const { blob, dataUrl } = await getCroppedBlobAndDataUrl();
+        croppedThumb.src = dataUrl;
+        previewStrip.style.display = 'flex';
+
+        const formData = new FormData();
+        formData.append('image', blob, 'crop.png');
+        formData.append('mode', selectedMode);
+        formData.append('invert', document.getElementById('chkInvert').checked ? 'true' : 'false');
+        formData.append('enhance_contrast', document.getElementById('chkContrast').checked ? 'true' : 'false');
+        formData.append('top_k', '8');
+
+        const res = await fetch(`${API_BASE}/api/identify-font`, {
+          method: 'POST',
+          body: formData,
+        });
+        const payload = await res.json();
+
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.detail || '분석에 실패했습니다.');
+        }
+
+        showAlert('');
+        renderResults(payload.data);
+      } catch (err) {
+        const rawMsg = String(err.message || err);
+        if (rawMsg.includes('Failed to fetch') || rawMsg.includes('NetworkError')) {
+          showAlert(
+            '서버 연결 실패 (Failed to fetch):\n' +
+            '1) 백엔드 서버(run.sh 또는 run.bat)가 실행 중인지 확인해 주세요.\n' +
+            '2) index.html을 직접 열지 말고 http://127.0.0.1:8000 으로 접속해 주세요.\n' +
+            '3) 터미널 창에 오류 로그가 떴다면 확인해 주세요.',
+            'error'
+          );
+        } else {
+          showAlert('오류 발생: ' + rawMsg, 'error');
+        }
+      } finally {
+        clearInterval(pollTimer);
+        btnAnalyze.disabled = false;
+        checkHealth();
+      }
+    });
+
+    checkHealth();
+    setInterval(checkHealth, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Text Style Studio",
+  "id": "text-style-studio-local-dev",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:8000"],
+    "reasoning": "내 컴퓨터에서 실행 중인 폰트 파인더 스튜디오(로컬 서버)에서 마지막으로 보낸 스타일을 가져옵니다."
+  }
+}

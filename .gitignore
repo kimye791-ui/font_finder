@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 로컬 설정 / 비밀 값
+.env
+.claude/
+
+# macOS
+.DS_Store

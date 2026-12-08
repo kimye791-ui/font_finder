@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>텍스트 스타일 스튜디오 · 폰트 파인더 AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6fa; --card: #ffffff; --surface: #f8f9fc; --border: #e1e5ee;
+      --text: #14171f; --muted: #606878; --primary: #2563eb; --primary-hover: #1d4ed8;
+      --accent: #6d28d9; --accent-bg: #f5f3ff; --success: #059669; --success-bg: #ecfdf5;
+      --warn: #b45309; --warn-bg: #fffbeb;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .navbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #f43f5e, #6d28d9); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .nav-links { display: flex; gap: 8px; align-items: center; }
+    .nav-links a { font-size: 13px; color: var(--primary); text-decoration: none; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); }
+    .nav-links a:hover { background: #eff6ff; }
+
+    .container { max-width: 1360px; margin: 0 auto; padding: 22px; display: grid; grid-template-columns: 400px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1000px) { .container { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 18px; }
+    .panel + .panel { margin-top: 16px; }
+    .panel h2 { margin: 0 0 4px; font-size: 15px; }
+    .panel .sub { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+
+    button { font-family: inherit; font-size: 13px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 8px 12px; cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--surface); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.accent { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button.accent:hover:not(:disabled) { filter: brightness(1.08); }
+    button.ghost { border: none; background: transparent; color: var(--muted); padding: 4px 6px; }
+    button.ghost:hover { color: #dc2626; background: transparent; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .full { width: 100%; padding: 12px; font-size: 14px; }
+
+    .drop-area { border: 2px dashed var(--border); border-radius: 12px; background: var(--surface); min-height: 220px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .drop-area.drag { border-color: var(--primary); background: #eff6ff; }
+    .drop-area canvas { max-width: 100%; display: none; cursor: crosshair; }
+    .drop-area.has-img canvas { display: block; }
+    .drop-area.has-img .empty { display: none; }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+    .empty .icon { font-size: 34px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 8px 0 12px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 10px 0 14px; }
+    .check small { display: block; color: var(--muted); font-size: 11.5px; }
+
+    .alert { display: none; font-size: 13px; padding: 10px 12px; border-radius: 9px; margin-bottom: 12px; }
+    .alert.show { display: block; }
+    .alert.info { background: #eff6ff; color: #1e40af; }
+    .alert.ok { background: var(--success-bg); color: var(--success); }
+    .alert.warn { background: var(--warn-bg); color: var(--warn); }
+    .alert.err { background: #fef2f2; color: #b91c1c; }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
+    .compare figure { margin: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+    .compare figcaption { font-size: 11.5px; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--card); display: flex; justify-content: space-between; }
+    .compare .box { min-height: 180px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+    .compare img { max-width: 100%; max-height: 260px; }
+    .checker { background-image: linear-gradient(45deg,#e8ebf2 25%,transparent 25%),linear-gradient(-45deg,#e8ebf2 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e8ebf2 75%),linear-gradient(-45deg,transparent 75%,#e8ebf2 75%); background-size: 16px 16px; background-position: 0 0,0 8px,8px -8px,-8px 0; }
+    #previewHost svg { max-width: 100%; height: auto; display: block; }
+
+    .row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .row > label { color: var(--muted); }
+    input[type=text], textarea, select, input[type=number] { font-family: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; background: var(--card); width: 100%; }
+    textarea { resize: vertical; min-height: 44px; }
+    input[type=color] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
+    input[type=range] { width: 100%; }
+    .inline { display: flex; gap: 8px; align-items: center; }
+    .inline input[type=number] { width: 74px; }
+    .unit { font-size: 11.5px; color: var(--muted); }
+
+    .section { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-head h3 { margin: 0; font-size: 13.5px; }
+    .item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: var(--surface); }
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; font-size: 12px; }
+    .item-grid label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
+    .item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; }
+    .ghost.mv { color: var(--muted); font-size: 11px; padding: 4px 5px; }
+    .ghost.mv:hover:not(:disabled) { color: var(--primary); }
+    .ghost.mv:disabled { opacity: .25; }
+    .stops { display: flex; flex-direction: column; gap: 6px; }
+    .empty-line { font-size: 12px; color: var(--muted); padding: 2px 0 6px; }
+
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { background: var(--success-bg); color: var(--success); border-color: #a7f3d0; }
+    .badge.ai { background: var(--accent-bg); color: var(--accent); border-color: #ddd6fe; }
+    .notes { margin: 0 0 12px; padding-left: 18px; font-size: 12.5px; color: var(--warn); }
+    .export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .export-grid button { padding: 11px; }
+    .export-grid small { display: block; font-weight: 400; font-size: 11px; opacity: .85; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">Aa</div>
+      <div>
+        <h1>텍스트 스타일 스튜디오</h1>
+        <p>레퍼런스 이미지의 색상·효과를 내 텍스트에 그대로 적용하고 피그마로 보내기</p>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="/">← 폰트 파인더</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 왼쪽: 레퍼런스 입력 -->
+    <div>
+      <section class="panel">
+        <h2>1. 레퍼런스 이미지</h2>
+        <p class="sub">스타일을 따오고 싶은 글자 이미지를 올리고, 글자 부분만 드래그해서 선택하세요.</p>
+        <div class="drop-area" id="dropArea">
+          <canvas id="cropCanvas"></canvas>
+          <div class="empty">
+            <div class="icon">🎨</div>
+            이미지를 끌어다 놓거나 붙여넣기(⌘V) 하세요
+            <div style="margin-top:10px" class="btn-row" >
+              <button id="btnPick" style="margin:0 auto">📁 이미지 선택</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="hint" id="cropHint">드래그로 영역 선택 · 더블클릭으로 선택 해제</div>
+        <label class="check">
+          <input type="checkbox" id="chkAI" checked />
+          <span>Claude AI로 효과 보정
+            <small>로컬 분석값(색상·두께)을 기준으로 놓친 효과와 글자 내용을 채워요. API 키가 없으면 로컬 분석만 사용돼요.</small>
+          </span>
+        </label>
+        <label class="check" style="margin-top:-6px">
+          <input type="checkbox" id="chkFont" checked />
+          <span>폰트도 함께 찾기
+            <small>기존 폰트 파인더 AI로 서체 후보를 찾아 바로 적용해요.</small>
+          </span>
+        </label>
+        <div class="row" style="margin:-4px 0 14px 24px;grid-template-columns:70px 1fr"><label>글자 언어</label>
+          <select id="fontMode"><option value="ko">한글</option><option value="en">영문</option><option value="both">한글+영문</option></select>
+        </div>
+        <button class="primary full" id="btnAnalyze" disabled>✨ 스타일 추출하기</button>
+      </section>
+
+      <section class="panel" id="fontPanel">
+        <h2>2. 서체</h2>
+        <p class="sub">찾은 후보를 고르거나 직접 입력하세요. 피그마에는 이 이름으로 적용돼요.</p>
+        <div class="row"><label>후보</label><select id="fontSelect"><option value="">(분석 후 표시)</option></select></div>
+        <div class="row"><label>서체 이름</label><input type="text" id="fontFamily" placeholder="예: Pretendard, Black Han Sans" /></div>
+        <div class="row"><label>굵기</label>
+          <select id="fontWeight">
+            <option value="100">100 Thin</option><option value="200">200 ExtraLight</option><option value="300">300 Light</option>
+            <option value="400">400 Regular</option><option value="500">500 Medium</option><option value="600">600 SemiBold</option>
+            <option value="700">700 Bold</option><option value="800">800 ExtraBold</option><option value="900">900 Black</option>
+          </select>
+        </div>
+        <div class="row"><label></label><span class="badge" id="fontStatus">기본 서체</span></div>
+      </section>
+    </div>
+
+    <!-- 오른쪽: 결과 + 편집 -->
+    <div>
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>3. 미리보기</h2>
+          <span class="badge" id="aiBadge">분석 전</span>
+        </div>
+        <p class="sub">왼쪽은 레퍼런스, 오른쪽은 같은 스타일로 만든 내 텍스트예요.</p>
+        <div id="alertBox" class="alert"></div>
+        <ul class="notes hidden" id="notes"></ul>
+        <div class="compare">
+          <figure><figcaption><span>레퍼런스</span></figcaption><div class="box checker"><img id="refThumb" alt="" /></div></figure>
+          <figure><figcaption><span>내 텍스트</span><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="chkBg" checked />배경 포함</label></figcaption><div class="box checker" id="previewHost"></div></figure>
+        </div>
+        <div class="row"><label>텍스트</label><textarea id="textInput" rows="2">스타일 텍스트</textarea></div>
+        <div class="row"><label>크기</label><div class="inline"><input type="range" id="sizeSlider" min="24" max="240" value="120" /><span class="unit"><b id="sizeVal">120</b>px</span></div></div>
+        <div class="row"><label>자간</label><div class="inline"><input type="range" id="lsSlider" min="-0.15" max="0.4" step="0.005" value="0" /><span class="unit"><b id="lsVal">0</b>em</span></div></div>
+
+        <div class="section">
+          <div class="section-head"><h3>채우기</h3>
+            <select id="fillType" style="width:auto"><option value="solid">단색</option><option value="linear">선형 그라데이션</option></select>
+          </div>
+          <div id="fillEditor"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>외곽선 <span class="unit">(안쪽 → 바깥쪽)</span></h3><button id="addStroke">＋ 추가</button></div>
+          <div id="strokeEditor"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>그림자 · 글로우</h3><button id="addShadow">＋ 추가</button></div>
+          <div id="shadowEditor"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>배경</h3></div>
+          <div class="row"><label>배경색</label><div class="inline"><input type="color" id="bgColor" value="#ffffff" /><span class="unit" id="bgHex">#ffffff</span></div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>4. 내보내기</h2>
+        <p class="sub">피그마 플러그인으로 보내면 글자·색상·효과를 모두 피그마에서 그대로 수정할 수 있어요.</p>
+        <div class="export-grid">
+          <button class="accent" id="btnSendFigma">🟣 피그마로 보내기<small>플러그인에서 '가져오기' 클릭</small></button>
+          <button id="btnCopyJson">📋 스타일 코드 복사<small>플러그인에 붙여넣기용</small></button>
+          <button id="btnSvg">⬇️ SVG 다운로드<small>피그마에 드래그(효과 일부 손실)</small></button>
+          <button id="btnPng">🖼️ PNG 다운로드<small>2배 해상도</small></button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<script>
+const API = '';
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------------ 상태
+const state = {
+  text: '스타일 텍스트',
+  fontSize: 120,
+  font: { family: '', cssFamily: '', weight: 700, letterSpacing: 0, italic: false, candidates: [] },
+  background: '#ffffff',
+  fill: { type: 'solid', color: '#ff3355' },
+  strokes: [{ color: '#ffffff', width: 0.05 }],
+  shadows: [{ type: 'drop', color: '#000000', opacity: 1, x: 0.05, y: 0.05, blur: 0, spread: 0 }],
+};
+let sourceImage = null, cropRect = null, dragStart = null, scaleRatio = 1;
+let fontCandidates = [];
+
+// ------------------------------------------------------------------ 유틸
+function showAlert(msg, type = 'info') { const b = $('alertBox'); b.className = `alert show ${type}`; b.textContent = msg; }
+function hideAlert() { $('alertBox').className = 'alert'; }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = (v) => Math.round(v * 100) / 100;
+function hexToRgb(h) { h = (h || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) || 0); }
+function normHex(h) { if (!h) return '#000000'; const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''); }
+function hashString(str) { let h = 0; for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
+function angleToVec(deg) { const a = (deg * Math.PI) / 180; return { x: Math.sin(a), y: -Math.cos(a) }; }
+
+// ------------------------------------------------------------------ SVG 렌더러 (미리보기 = 내보내기)
+// 모든 길이는 em 단위 → fontSize를 곱해 px로 변환
+let measureSvg = null;
+function measureText(lines, fontCss, size, weight, lsPx, italic) {
+  if (!measureSvg) {
+    measureSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    measureSvg.setAttribute('style', 'position:absolute;left:-9999px;top:-9999px;visibility:hidden');
+    document.body.appendChild(measureSvg);
+  }
+  measureSvg.innerHTML = textElement(lines, fontCss, size, weight, lsPx, italic, 0, 0, '');
+  const bb = measureSvg.querySelector('text').getBBox();
+  return { x: bb.x, y: bb.y, w: bb.width, h: bb.height };
+}
+
+function textElement(lines, fontCss, size, weight, lsPx, italic, x, y, attrs) {
+  const lh = size * 1.15;
+  const spans = lines.map((ln, i) => `<tspan x="${r2(x)}" y="${r2(y + i * lh)}">${esc(ln || ' ')}</tspan>`).join('');
+  return `<text font-family="${esc(fontCss)}" font-size="${size}" font-weight="${weight}"${italic ? ' font-style="italic"' : ''} letter-spacing="${r2(lsPx)}" ${attrs}>${spans}</text>`;
+}
+
+function buildSVG(st, { forExport = false, includeBg = true, scale = 1 } = {}) {
+  const size = st.fontSize;
+  const lines = (st.text || ' ').split('\n');
+  const fontCss = forExport
+    ? [st.font.family, 'sans-serif'].filter(Boolean).map((f) => (f.includes(' ') && f !== 'sans-serif' ? `'${f}'` : f)).join(', ')
+    : (st.font.cssFamily || [st.font.family && `'${st.font.family}'`, "'Noto Sans KR'", 'sans-serif'].filter(Boolean).join(', '));
+  const measureCss = st.font.cssFamily || fontCss;
+  const lsPx = (st.font.letterSpacing || 0) * size;
+  const bb = measureText(lines, measureCss, size, st.font.weight, lsPx, st.font.italic);
+
+  const strokeTotal = st.strokes.reduce((a, s) => a + s.width, 0) * size;
+  let padL = strokeTotal + 4, padR = strokeTotal + 4, padT = strokeTotal + 4, padB = strokeTotal + 4;
+  st.shadows.forEach((s) => {
+    if (s.type === 'inner') return;
+    const reach = (s.blur * 1.5 + s.spread) * size;
+    padL = Math.max(padL, strokeTotal + reach - s.x * size + 4);
+    padR = Math.max(padR, strokeTotal + reach + s.x * size + 4);
+    padT = Math.max(padT, strokeTotal + reach - s.y * size + 4);
+    padB = Math.max(padB, strokeTotal + reach + s.y * size + 4);
+  });
+  const margin = size * 0.15;
+  padL += margin; padR += margin; padT += margin; padB += margin;
+  const W = Math.ceil(bb.w + padL + padR), H = Math.ceil(bb.h + padT + padB);
+  const ox = padL - bb.x, oy = padT - bb.y;
+
+  const uid = 's' + hashString(JSON.stringify([st.fill, st.strokes, st.shadows, forExport]));
+  let defs = '';
+  // 채우기
+  let fillRef = normHex(st.fill.color);
+  if (st.fill.type === 'linear' && st.fill.stops && st.fill.stops.length >= 2) {
+    const v = angleToVec(st.fill.angle || 0);
+    const stops = st.fill.stops.map((s) => `<stop offset="${r2(s.pos)}" stop-color="${normHex(s.color)}"/>`).join('');
+    defs += `<linearGradient id="${uid}g" x1="${r2(0.5 - v.x / 2)}" y1="${r2(0.5 - v.y / 2)}" x2="${r2(0.5 + v.x / 2)}" y2="${r2(0.5 + v.y / 2)}">${stops}</linearGradient>`;
+    fillRef = `url(#${uid}g)`;
+  }
+  // 그림자 필터 (바깥 그림자/글로우: 전체 실루엣 기준)
+  const outer = st.shadows.filter((s) => s.type !== 'inner');
+  const inner = st.shadows.filter((s) => s.type === 'inner');
+  let outerFilter = '';
+  if (outer.length) {
+    let f = '', merge = '';
+    outer.forEach((s, i) => {
+      const sp = s.spread * size;
+      const src = sp > 0 ? `m${i}` : 'SourceAlpha';
+      if (sp > 0) f += `<feMorphology in="SourceAlpha" operator="dilate" radius="${r2(sp)}" result="m${i}"/>`;
+      f += `<feGaussianBlur in="${src}" stdDeviation="${r2((s.blur * size) / 2)}" result="b${i}"/>`;
+      f += `<feOffset in="b${i}" dx="${r2(s.x * size)}" dy="${r2(s.y * size)}" result="o${i}"/>`;
+      f += `<feFlood flood-color="${normHex(s.color)}" flood-opacity="${s.opacity}"/><feComposite operator="in" in2="o${i}" result="c${i}"/>`;
+    });
+    for (let i = outer.length - 1; i >= 0; i--) merge += `<feMergeNode in="c${i}"/>`;
+    defs += `<filter id="${uid}o" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">${f}<feMerge>${merge}<feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    outerFilter = ` filter="url(#${uid}o)"`;
+  }
+  let innerFilter = '';
+  if (inner.length) {
+    let f = '', merge = '<feMergeNode in="SourceGraphic"/>';
+    inner.forEach((s, i) => {
+      f += `<feComponentTransfer in="SourceAlpha" result="inv${i}"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>`;
+      f += `<feGaussianBlur in="inv${i}" stdDeviation="${r2((s.blur * size) / 2)}" result="ib${i}"/>`;
+      f += `<feOffset in="ib${i}" dx="${r2(s.x * size)}" dy="${r2(s.y * size)}" result="io${i}"/>`;
+      f += `<feFlood flood-color="${normHex(s.color)}" flood-opacity="${s.opacity}"/><feComposite operator="in" in2="io${i}" result="ic${i}"/>`;
+      f += `<feComposite operator="in" in="ic${i}" in2="SourceAlpha" result="ik${i}"/>`;
+      merge += `<feMergeNode in="ik${i}"/>`;
+    });
+    defs += `<filter id="${uid}i" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">${f}<feMerge>${merge}</feMerge></filter>`;
+    innerFilter = ` filter="url(#${uid}i)"`;
+  }
+
+  // 외곽선: 바깥쪽부터 누적 두께로 겹쳐 그림 (피그마의 'Outside' 외곽선과 동일한 모양)
+  let layers = '';
+  let cum = st.strokes.reduce((a, s) => a + s.width, 0);
+  for (let i = st.strokes.length - 1; i >= 0; i--) {
+    const s = st.strokes[i];
+    layers += textElement(lines, fontCss, size, st.font.weight, lsPx, st.font.italic, ox, oy,
+      `fill="${normHex(s.color)}" stroke="${normHex(s.color)}" stroke-width="${r2(cum * 2 * size)}" stroke-linejoin="round" stroke-linecap="round"`);
+    cum -= s.width;
+  }
+  layers += textElement(lines, fontCss, size, st.font.weight, lsPx, st.font.italic, ox, oy, `fill="${fillRef}"${innerFilter}`);
+
+  const bg = includeBg && st.background ? `<rect width="100%" height="100%" fill="${normHex(st.background)}"/>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}"><defs>${defs}</defs>${bg}<g${outerFilter}>${layers}</g></svg>`;
+}
+
+function render() {
+  $('previewHost').innerHTML = buildSVG(state, { includeBg: $('chkBg').checked });
+}
+
+// ------------------------------------------------------------------ 편집 패널
+function numInput(val, step, onChange, unitScale = 1) {
+  const el = document.createElement('input');
+  el.type = 'number'; el.step = step; el.value = r2(val * unitScale);
+  el.addEventListener('input', () => { const v = parseFloat(el.value); if (!isNaN(v)) { onChange(v / unitScale); render(); } });
+  return el;
+}
+function colorInput(val, onChange) {
+  const el = document.createElement('input');
+  el.type = 'color'; el.value = normHex(val);
+  el.addEventListener('input', () => { onChange(el.value); render(); });
+  return el;
+}
+function labeled(text, el) { const l = document.createElement('label'); l.append(text, el); return l; }
+
+function moveButtons(len, i, onMove) {
+  const wrap = document.createElement('span'); wrap.className = 'move-btns';
+  const up = Object.assign(document.createElement('button'), { className: 'ghost mv', textContent: '▲', title: '앞으로' });
+  const down = Object.assign(document.createElement('button'), { className: 'ghost mv', textContent: '▼', title: '뒤로' });
+  up.disabled = i === 0; down.disabled = i === len - 1;
+  up.onclick = () => onMove(i, i - 1); down.onclick = () => onMove(i, i + 1);
+  wrap.append(up, down);
+  return wrap;
+}
+function swapItems(arr, a, b) { const t = arr[a]; arr[a] = arr[b]; arr[b] = t; }
+
+function renderFillEditor() {
+  const host = $('fillEditor'); host.innerHTML = '';
+  $('fillType').value = state.fill.type;
+  if (state.fill.type === 'solid') {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<label>색상</label>';
+    const inl = document.createElement('div'); inl.className = 'inline';
+    const hex = document.createElement('span'); hex.className = 'unit'; hex.textContent = normHex(state.fill.color);
+    inl.append(colorInput(state.fill.color, (v) => { state.fill.color = v; hex.textContent = v; }), hex);
+    row.append(inl); host.append(row);
+    return;
+  }
+  const row = document.createElement('div'); row.className = 'row';
+  row.innerHTML = '<label>방향(각도)</label>';
+  const inl = document.createElement('div'); inl.className = 'inline';
+  inl.append(numInput(state.fill.angle || 0, 5, (v) => (state.fill.angle = v)), Object.assign(document.createElement('span'), { className: 'unit', textContent: '° (180 = 위→아래, 90 = 왼→오른)' }));
+  row.append(inl); host.append(row);
+  const stops = document.createElement('div'); stops.className = 'stops';
+  state.fill.stops.forEach((s, i) => {
+    const line = document.createElement('div'); line.className = 'inline';
+    const del = Object.assign(document.createElement('button'), { className: 'ghost', textContent: '✕', title: '삭제' });
+    del.onclick = () => { if (state.fill.stops.length > 2) { state.fill.stops.splice(i, 1); renderFillEditor(); render(); } };
+    const move = moveButtons(state.fill.stops.length, i, (a, b) => {
+      // 위치는 그대로 두고 색만 맞바꿈
+      const st = state.fill.stops; const c = st[a].color; st[a].color = st[b].color; st[b].color = c;
+      renderFillEditor(); render();
+    });
+    line.append(Object.assign(document.createElement('span'), { className: 'unit', textContent: `색 ${i + 1}` }),
+      colorInput(s.color, (v) => (s.color = v)), numInput(s.pos, 0.05, (v) => (s.pos = Math.max(0, Math.min(1, v)))),
+      Object.assign(document.createElement('span'), { className: 'unit', textContent: '위치(0~1)' }), move, del);
+    stops.append(line);
+  });
+  const add = Object.assign(document.createElement('button'), { textContent: '＋ 색 추가' });
+  add.onclick = () => { state.fill.stops.push({ pos: 1, color: '#ffffff' }); renderFillEditor(); render(); };
+  const rev = Object.assign(document.createElement('button'), { textContent: '⇅ 색 순서 뒤집기' });
+  rev.onclick = () => {
+    const cols = state.fill.stops.map((x) => x.color).reverse();
+    state.fill.stops.forEach((x, k) => (x.color = cols[k]));
+    renderFillEditor(); render();
+  };
+  const btns = document.createElement('div'); btns.className = 'btn-row';
+  btns.append(add, rev);
+  stops.append(btns);
+  host.append(stops);
+}
+
+function renderStrokeEditor() {
+  const host = $('strokeEditor'); host.innerHTML = '';
+  if (!state.strokes.length) host.innerHTML = '<div class="empty-line">외곽선 없음</div>';
+  state.strokes.forEach((s, i) => {
+    const box = document.createElement('div'); box.className = 'item';
+    const top = document.createElement('div'); top.className = 'item-top';
+    top.textContent = `외곽선 ${i + 1}${i === 0 ? ' (안쪽)' : ''}`;
+    const del = Object.assign(document.createElement('button'), { className: 'ghost', textContent: '✕ 삭제' });
+    del.onclick = () => { state.strokes.splice(i, 1); renderStrokeEditor(); render(); };
+    const acts = document.createElement('span');
+    acts.append(moveButtons(state.strokes.length, i, (a, b) => { swapItems(state.strokes, a, b); renderStrokeEditor(); render(); }), del);
+    top.append(acts);
+    const grid = document.createElement('div'); grid.className = 'item-grid';
+    grid.append(labeled('색상', colorInput(s.color, (v) => (s.color = v))),
+      labeled(`두께 (px @${state.fontSize}px)`, numInput(s.width, 0.5, (v) => (s.width = Math.max(0, v)), state.fontSize)));
+    box.append(top, grid); host.append(box);
+  });
+}
+
+function renderShadowEditor() {
+  const host = $('shadowEditor'); host.innerHTML = '';
+  if (!state.shadows.length) host.innerHTML = '<div class="empty-line">그림자·글로우 없음</div>';
+  const names = { drop: '드롭 섀도', glow: '글로우', inner: '이너 섀도' };
+  state.shadows.forEach((s, i) => {
+    const box = document.createElement('div'); box.className = 'item';
+    const top = document.createElement('div'); top.className = 'item-top';
+    const sel = document.createElement('select'); sel.style.width = 'auto';
+    Object.entries(names).forEach(([k, v]) => sel.append(new Option(v, k, false, s.type === k)));
+    sel.onchange = () => { s.type = sel.value; if (s.type === 'glow') { s.x = 0; s.y = 0; } renderShadowEditor(); render(); };
+    const del = Object.assign(document.createElement('button'), { className: 'ghost', textContent: '✕ 삭제' });
+    del.onclick = () => { state.shadows.splice(i, 1); renderShadowEditor(); render(); };
+    const acts = document.createElement('span');
+    acts.append(moveButtons(state.shadows.length, i, (a, b) => { swapItems(state.shadows, a, b); renderShadowEditor(); render(); }), del);
+    top.append(sel, acts);
+    const fs = state.fontSize;
+    const grid = document.createElement('div'); grid.className = 'item-grid';
+    grid.append(labeled('색상', colorInput(s.color, (v) => (s.color = v))),
+      labeled('불투명도 (0~1)', numInput(s.opacity, 0.05, (v) => (s.opacity = Math.max(0, Math.min(1, v))))));
+    if (s.type !== 'glow') grid.append(labeled('X (px)', numInput(s.x, 1, (v) => (s.x = v), fs)), labeled('Y (px)', numInput(s.y, 1, (v) => (s.y = v), fs)));
+    grid.append(labeled('흐림 (px)', numInput(s.blur, 1, (v) => (s.blur = Math.max(0, v)), fs)),
+      labeled('확산 (px)', numInput(s.spread, 1, (v) => (s.spread = Math.max(0, v)), fs)));
+    box.append(top, grid); host.append(box);
+  });
+}
+
+function renderEditors() {
+  renderFillEditor(); renderStrokeEditor(); renderShadowEditor();
+  $('bgColor').value = normHex(state.background || '#ffffff');
+  $('bgHex').textContent = state.background ? normHex(state.background) : '없음';
+  $('fontWeight').value = String(Math.round((state.font.weight || 400) / 100) * 100);
+  $('lsSlider').value = state.font.letterSpacing || 0; $('lsVal').textContent = r2(state.font.letterSpacing || 0);
+}
+
+$('fillType').onchange = () => {
+  if ($('fillType').value === 'linear' && state.fill.type !== 'linear') {
+    const c = state.fill.color || '#ff3355';
+    state.fill = { type: 'linear', angle: 180, stops: [{ pos: 0, color: c }, { pos: 1, color: '#ffffff' }] };
+  } else if ($('fillType').value === 'solid' && state.fill.type !== 'solid') {
+    state.fill = { type: 'solid', color: (state.fill.stops && state.fill.stops[0].color) || '#000000' };
+  }
+  renderFillEditor(); render();
+};
+$('addStroke').onclick = () => { state.strokes.push({ color: '#000000', width: 0.04 }); renderStrokeEditor(); render(); };
+$('addShadow').onclick = () => { state.shadows.push({ type: 'drop', color: '#000000', opacity: 0.6, x: 0.04, y: 0.04, blur: 0.04, spread: 0 }); renderShadowEditor(); render(); };
+$('bgColor').oninput = () => { state.background = $('bgColor').value; $('bgHex').textContent = state.background; render(); };
+$('chkBg').onchange = render;
+$('textInput').oninput = () => { state.text = $('textInput').value; render(); };
+$('sizeSlider').oninput = () => { state.fontSize = +$('sizeSlider').value; $('sizeVal').textContent = state.fontSize; renderStrokeEditor(); renderShadowEditor(); render(); };
+$('lsSlider').oninput = () => { state.font.letterSpacing = +$('lsSlider').value; $('lsVal').textContent = r2(state.font.letterSpacing); render(); };
+$('fontWeight').onchange = () => { state.font.weight = +$('fontWeight').value; render(); };
+$('fontFamily').addEventListener('change', () => {
+  const name = $('fontFamily').value.trim();
+  state.font.family = name;
+  state.font.cssFamily = name ? `'${name}', 'Noto Sans KR', sans-serif` : '';
+  state.font.binaryUrl = null;
+  setFontStatus(name ? '입력한 서체 (설치되어 있으면 표시)' : '기본 서체', false);
+  render();
+});
+
+// ------------------------------------------------------------------ 서체 로딩 (폰트 파인더 재사용)
+const loadedFonts = new Map();
+function setFontStatus(text, ok) { const b = $('fontStatus'); b.textContent = text; b.className = ok ? 'badge ok' : 'badge'; }
+
+async function loadFontForItem(item) {
+  const key = `${item.language}::${item.display_name}::${item.family_name}`;
+  if (loadedFonts.has(key)) return loadedFonts.get(key);
+  const unique = `PF_${hashString(key)}`;
+  let binaryUrl = null;
+  const tryBinary = async (url) => {
+    const face = new FontFace(unique, `url('${url}')`);
+    document.fonts.add(await face.load());
+    binaryUrl = url;
+    return `'${unique}', 'Noto Sans KR', sans-serif`;
+  };
+  let result = { css: `'${item.family_name}', '${item.display_name}', 'Noto Sans KR', sans-serif`, label: '설치된 서체로 표시 시도', ok: false };
+  try {
+    if (item.font_url) {
+      result = { css: await tryBinary(`${API}${item.font_url}`), label: '실제 서체 적용됨', ok: true };
+    } else if (item.language === 'ko') {
+      const res = await fetch(`${API}/api/noonnu-font-url?name=${encodeURIComponent(item.display_name)}&aliases=${encodeURIComponent((item.aliases || []).join('|'))}`).then((r) => r.json());
+      if (res.ok && res.proxy_url) result = { css: await tryBinary(`${API}${res.proxy_url}`), label: '눈누 웹폰트 적용됨', ok: true };
+    } else if (item.google_fonts_family) {
+      const fam = item.google_fonts_family;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fam)}:wght@100..900&display=swap`;
+      document.head.appendChild(link);
+      await new Promise((r) => { link.onload = r; link.onerror = r; setTimeout(r, 4000); });
+      try { await document.fonts.load(`700 40px '${fam}'`); } catch (e) {}
+      result = { css: `'${fam}', 'Noto Sans KR', sans-serif`, label: 'Google 폰트 적용됨', ok: true };
+    }
+  } catch (e) { /* 설치된 서체로 대체 */ }
+  result.binaryUrl = binaryUrl;
+  result.unique = unique;
+  loadedFonts.set(key, result);
+  return result;
+}
+
+async function applyCandidate(idx) {
+  const item = fontCandidates[idx];
+  if (!item) return;
+  // 피그마에서 쓰는 이름: 영문 패밀리명 우선 (피그마 폰트 목록은 대부분 영문 이름)
+  state.font.family = item.family_name || item.display_name;
+  state.font.candidates = [...new Set([item.family_name, item.display_name, ...(item.aliases || [])].filter(Boolean))];
+  $('fontFamily').value = state.font.family;
+  setFontStatus('서체 불러오는 중...', false);
+  const res = await loadFontForItem(item);
+  state.font.cssFamily = res.css;
+  state.font.binaryUrl = res.binaryUrl;
+  state.font.unique = res.unique;
+  setFontStatus(res.label, res.ok);
+  render();
+}
+$('fontSelect').onchange = () => applyCandidate(+$('fontSelect').value);
+
+// ------------------------------------------------------------------ 이미지 & 선택 영역
+const canvas = $('cropCanvas'), ctx = canvas.getContext('2d');
+function loadImage(src) {
+  const img = new Image();
+  img.onload = () => {
+    sourceImage = img; cropRect = null;
+    const maxW = $('dropArea').clientWidth - 4;
+    scaleRatio = Math.min(1, maxW / img.width, 420 / img.height);
+    canvas.width = Math.round(img.width * scaleRatio); canvas.height = Math.round(img.height * scaleRatio);
+    $('dropArea').classList.add('has-img');
+    $('btnAnalyze').disabled = false;
+    drawCanvas();
+  };
+  img.src = src;
+}
+function loadFile(file) { if (!file || !file.type.startsWith('image/')) return; const r = new FileReader(); r.onload = (e) => loadImage(e.target.result); r.readAsDataURL(file); }
+function drawCanvas() {
+  if (!sourceImage) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+  if (cropRect) {
+    const { x, y, w, h } = cropRect; const s = scaleRatio;
+    ctx.fillStyle = 'rgba(15,23,42,.45)';
+    ctx.fillRect(0, 0, canvas.width, y * s); ctx.fillRect(0, (y + h) * s, canvas.width, canvas.height);
+    ctx.fillRect(0, y * s, x * s, h * s); ctx.fillRect((x + w) * s, y * s, canvas.width, h * s);
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2; ctx.strokeRect(x * s, y * s, w * s, h * s);
+  }
+}
+function canvasPoint(e) { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) * (canvas.width / r.width)) / scaleRatio, y: ((e.clientY - r.top) * (canvas.height / r.height)) / scaleRatio }; }
+canvas.addEventListener('mousedown', (e) => { dragStart = canvasPoint(e); });
+window.addEventListener('mousemove', (e) => {
+  if (!dragStart) return;
+  const p = canvasPoint(e);
+  const x = Math.max(0, Math.min(dragStart.x, p.x)), y = Math.max(0, Math.min(dragStart.y, p.y));
+  cropRect = { x, y, w: Math.min(sourceImage.width, Math.max(dragStart.x, p.x)) - x, h: Math.min(sourceImage.height, Math.max(dragStart.y, p.y)) - y };
+  drawCanvas();
+});
+window.addEventListener('mouseup', () => { if (dragStart && cropRect && (cropRect.w < 8 || cropRect.h < 8)) cropRect = null; dragStart = null; drawCanvas(); });
+canvas.addEventListener('dblclick', () => { cropRect = null; drawCanvas(); });
+
+$('btnPick').onclick = (e) => { e.stopPropagation(); $('fileInput').click(); };
+$('fileInput').onchange = (e) => loadFile(e.target.files[0]);
+['dragenter', 'dragover'].forEach((t) => $('dropArea').addEventListener(t, (e) => { e.preventDefault(); $('dropArea').classList.add('drag'); }));
+['dragleave', 'drop'].forEach((t) => $('dropArea').addEventListener(t, (e) => { e.preventDefault(); $('dropArea').classList.remove('drag'); }));
+$('dropArea').addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
+window.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/')); if (f) loadFile(f.getAsFile()); });
+
+function croppedBlob() {
+  return new Promise((resolve) => {
+    const r = cropRect || { x: 0, y: 0, w: sourceImage.width, h: sourceImage.height };
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(r.w)); out.height = Math.max(1, Math.round(r.h));
+    out.getContext('2d').drawImage(sourceImage, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
+    $('refThumb').src = out.toDataURL('image/png');
+    out.toBlob(resolve, 'image/png');
+  });
+}
+
+// ------------------------------------------------------------------ 분석
+function applyStyle(st) {
+  if (st.text && st.text.trim()) { state.text = st.text; $('textInput').value = st.text; }
+  state.background = st.background || null;
+  state.fill = st.fill && st.fill.type === 'linear' && st.fill.stops?.length >= 2
+    ? { type: 'linear', angle: st.fill.angle ?? 180, stops: st.fill.stops.map((s) => ({ pos: +s.pos, color: normHex(s.color) })) }
+    : { type: 'solid', color: normHex(st.fill?.color || '#000000') };
+  state.strokes = (st.strokes || []).filter((s) => s.width > 0).map((s) => ({ color: normHex(s.color), width: +s.width }));
+  state.shadows = (st.shadows || []).map((s) => ({ type: s.type || 'drop', color: normHex(s.color), opacity: s.opacity ?? 1, x: +s.x || 0, y: +s.y || 0, blur: +s.blur || 0, spread: +s.spread || 0 }));
+  if (st.font) { state.font.weight = st.font.weight || state.font.weight; state.font.letterSpacing = st.font.letterSpacing || 0; state.font.italic = !!st.font.italic; }
+  const notes = st.notes || [];
+  $('notes').innerHTML = notes.map((n) => `<li>${esc(n)}</li>`).join('');
+  $('notes').classList.toggle('hidden', !notes.length);
+  renderEditors(); render();
+}
+
+$('btnAnalyze').onclick = async () => {
+  if (!sourceImage) return;
+  const btn = $('btnAnalyze'); btn.disabled = true; btn.textContent = '⏳ 분석 중...';
+  hideAlert();
+  try {
+    const blob = await croppedBlob();
+    const fd = new FormData(); fd.append('image', blob, 'ref.png'); fd.append('use_ai', $('chkAI').checked ? 'true' : 'false');
+    const stylePromise = fetch(`${API}/api/analyze-style`, { method: 'POST', body: fd }).then(async (r) => { if (!r.ok) throw new Error((await r.json()).detail || r.statusText); return r.json(); });
+
+    let fontPromise = Promise.resolve(null);
+    if ($('chkFont').checked) {
+      const fd2 = new FormData(); fd2.append('image', blob, 'ref.png'); fd2.append('mode', $('fontMode').value); fd2.append('enhance_contrast', 'true'); fd2.append('top_k', '8');
+      fontPromise = fetch(`${API}/api/identify-font`, { method: 'POST', body: fd2 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    }
+
+    const res = await stylePromise;
+    applyStyle(res.style);
+    $('aiBadge').className = res.ai_used ? 'badge ai' : 'badge';
+    $('aiBadge').textContent = res.ai_used ? '로컬 측정 + Claude 보정' : '로컬 분석';
+    showAlert(res.ai_used ? '스타일을 추출했어요. 아래에서 자유롭게 고칠 수 있어요.' : `스타일을 추출했어요. (${res.ai_message})`, res.ai_used ? 'ok' : 'warn');
+
+    btn.textContent = '⏳ 서체 찾는 중...';
+    const fontRes = await fontPromise;
+    if (fontRes && fontRes.ok) {
+      fontCandidates = fontRes.data.all_candidates || [];
+      $('fontSelect').innerHTML = fontCandidates.map((c, i) => `<option value="${i}">${esc(c.display_name)} · ${c.confidence}%</option>`).join('');
+      if (fontCandidates.length) await applyCandidate(0);
+    }
+  } catch (e) {
+    showAlert(`분석 실패: ${e.message}`, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ 스타일 추출하기';
+  }
+};
+
+// ------------------------------------------------------------------ 내보내기
+function exportPayload() {
+  return {
+    version: 1,
+    text: state.text,
+    fontSize: state.fontSize,
+    font: { family: state.font.family, candidates: state.font.candidates, weight: state.font.weight, letterSpacing: state.font.letterSpacing, italic: state.font.italic },
+    background: state.background,
+    fill: state.fill,
+    strokes: state.strokes,
+    shadows: state.shadows,
+  };
+}
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('btnSendFigma').onclick = async () => {
+  try {
+    const r = await fetch(`${API}/api/last-style`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exportPayload()) });
+    if (!r.ok) throw new Error(r.statusText);
+    showAlert('피그마로 보낼 준비가 됐어요. 피그마에서 플러그인 "Text Style Studio"를 열고 [가져오기] → [새 텍스트로 만들기]를 누르세요.', 'ok');
+  } catch (e) { showAlert(`보내기 실패: ${e.message}`, 'err'); }
+};
+$('btnCopyJson').onclick = async () => {
+  await navigator.clipboard.writeText(JSON.stringify(exportPayload()));
+  showAlert('스타일 코드를 복사했어요. 피그마 플러그인의 입력칸에 붙여넣고 [적용]을 누르세요.', 'ok');
+};
+$('btnSvg').onclick = () => download('text-style.svg', buildSVG(state, { forExport: true, includeBg: $('chkBg').checked }), 'image/svg+xml');
+$('btnPng').onclick = async () => {
+  let svg = buildSVG(state, { includeBg: $('chkBg').checked, scale: 2 });
+  // 이미지로 그릴 때는 외부 폰트를 못 쓰므로 웹폰트를 SVG 안에 직접 넣음
+  if (state.font.binaryUrl) {
+    try {
+      const buf = await fetch(state.font.binaryUrl).then((r) => r.blob());
+      const dataUrl = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(buf); });
+      svg = svg.replace('<defs>', `<defs><style>@font-face{font-family:'${state.font.unique}';src:url(${dataUrl});}</style>`);
+    } catch (e) {}
+  }
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    c.toBlob((b) => download('text-style.png', b));
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
+
+// 첫 화면
+renderEditors();
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>

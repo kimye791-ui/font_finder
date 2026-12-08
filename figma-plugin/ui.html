@@ -1,0 +1,127 @@
+<style>
+  body { font-family: Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 12px; margin: 0; padding: 14px; color: var(--figma-color-text, #222); background: var(--figma-color-bg, #fff); }
+  h1 { font-size: 13px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; color: var(--figma-color-text-secondary, #666); line-height: 1.5; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  .row { display: flex; gap: 6px; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--figma-color-border, #ddd); border-radius: 6px; padding: 7px 8px; font: inherit; background: var(--figma-color-bg, #fff); color: inherit; }
+  textarea { height: 90px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  button { font: inherit; border-radius: 6px; padding: 8px 10px; border: 1px solid var(--figma-color-border, #ddd); background: var(--figma-color-bg, #fff); color: inherit; cursor: pointer; }
+  button.primary { background: var(--figma-color-bg-brand, #0d99ff); color: #fff; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  .grow { flex: 1; }
+  .preview { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--figma-color-bg-secondary, #f5f5f5); display: none; }
+  .preview.show { display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 99px; background: var(--figma-color-bg, #fff); border: 1px solid var(--figma-color-border, #ddd); font-size: 11px; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+  .msg { margin-top: 10px; padding: 8px 10px; border-radius: 6px; display: none; line-height: 1.45; }
+  .msg.show { display: block; }
+  .msg.ok { background: #e6f7ee; color: #146c43; }
+  .msg.warn { background: #fff6e0; color: #8a5a00; }
+  .msg.err { background: #fdecec; color: #a4262c; }
+  .check { display: flex; gap: 6px; align-items: center; font-weight: 400; margin: 8px 0 0; }
+  hr { border: none; border-top: 1px solid var(--figma-color-border, #eee); margin: 14px 0; }
+</style>
+
+<h1>Text Style Studio</h1>
+<p>폰트 파인더 스튜디오에서 만든 스타일을 편집 가능한 텍스트 레이어로 만들어요.</p>
+
+<label>1. 스타일 가져오기</label>
+<div class="row">
+  <input type="text" id="server" class="grow" value="http://localhost:8000" />
+  <button id="fetch">가져오기</button>
+</div>
+<p style="margin-top:6px">스튜디오에서 [피그마로 보내기]를 누른 뒤 가져오기를 누르세요. 또는 [스타일 코드 복사] 내용을 아래에 붙여넣으세요.</p>
+<textarea id="json" placeholder='{"text": "...", "fill": {...}, ...}'></textarea>
+
+<div class="preview" id="preview">
+  <div id="pvText" style="font-weight:600"></div>
+  <div class="chips" id="pvChips"></div>
+</div>
+
+<label>2. 적용하기</label>
+<div class="row">
+  <button class="primary grow" id="create">새 텍스트로 만들기</button>
+  <button class="grow" id="apply">선택한 텍스트에 적용</button>
+</div>
+<label class="check"><input type="checkbox" id="keepFont" /> 선택한 텍스트의 서체는 그대로 두기</label>
+
+<hr />
+<button id="sync" style="width:100%">외곽선 여러 겹 그룹: 글자 맞추기</button>
+<p style="margin-top:6px">외곽선이 2겹 이상이면 레이어가 겹쳐 만들어져요. 맨 위 "글자 (여기서 편집)" 레이어의 글자를 고친 뒤 그룹을 선택하고 이 버튼을 누르면 나머지 레이어도 똑같이 바뀌어요.</p>
+
+<div class="msg" id="msg"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let style = null;
+
+  function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (kind || 'ok'); }
+
+  function parse() {
+    const raw = $('json').value.trim();
+    if (!raw) { style = null; $('preview').className = 'preview'; return null; }
+    try {
+      style = JSON.parse(raw);
+      renderPreview();
+      return style;
+    } catch (e) {
+      style = null; $('preview').className = 'preview';
+      show('스타일 코드 형식이 올바르지 않아요.', 'err');
+      return null;
+    }
+  }
+
+  function chip(color, label) { return `<span class="chip"><span class="sw" style="background:${color}"></span>${label}</span>`; }
+  function renderPreview() {
+    const s = style;
+    $('pvText').textContent = `"${(s.text || '').slice(0, 40)}" · ${(s.font && s.font.family) || '기본 서체'} ${(s.font && s.font.weight) || ''} · ${s.fontSize || 120}px`;
+    let chips = '';
+    if (s.fill) {
+      if (s.fill.type === 'linear') chips += s.fill.stops.map((st, i) => chip(st.color, i === 0 ? '그라데이션' : '')).join('');
+      else chips += chip(s.fill.color, '채우기');
+    }
+    (s.strokes || []).forEach((st, i) => (chips += chip(st.color, `외곽선 ${i + 1}`)));
+    const names = { drop: '그림자', glow: '글로우', inner: '이너 섀도' };
+    (s.shadows || []).forEach((st) => (chips += chip(st.color, names[st.type] || '그림자')));
+    if (s.background) chips += chip(s.background, '배경');
+    $('pvChips').innerHTML = chips;
+    $('preview').className = 'preview show';
+  }
+
+  $('json').addEventListener('input', parse);
+
+  $('fetch').onclick = async () => {
+    const base = $('server').value.replace(/\/$/, '');
+    try {
+      const r = await fetch(base + '/api/last-style');
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || r.statusText);
+      }
+      const data = await r.json();
+      $('json').value = JSON.stringify(data);
+      parse();
+      show('스타일을 가져왔어요.', 'ok');
+    } catch (e) {
+      show('가져오기 실패: ' + e.message + ' (스튜디오 서버가 켜져 있는지 확인하세요)', 'err');
+    }
+  };
+
+  function send(type) {
+    const s = parse();
+    if (!s) { show('먼저 스타일을 가져오거나 붙여넣어 주세요.', 'err'); return; }
+    parent.postMessage({ pluginMessage: { type, style: Object.assign({}, s, { keepFont: $('keepFont').checked }) } }, '*');
+  }
+  $('create').onclick = () => send('create');
+  $('apply').onclick = () => send('apply');
+  $('sync').onclick = () => parent.postMessage({ pluginMessage: { type: 'sync' } }, '*');
+
+  window.onmessage = (e) => {
+    const m = e.data.pluginMessage;
+    if (!m) return;
+    if (m.type === 'done') show(m.text, m.warn ? 'warn' : 'ok');
+    if (m.type === 'error') show(m.text, 'err');
+  };
+</script>
